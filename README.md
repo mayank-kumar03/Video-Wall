@@ -1,58 +1,103 @@
-# Video Wall 🎥
+# videowall — frontend
 
-**Video Wall** is a modern video hosting platform inspired by YouTube. It provides a seamless and responsive user interface for browsing, watching, and interacting with video content. The platform includes a robust backend for managing user authentication, video uploads, and interactions.
+React + Vite frontend for the Video Wall backend. Calm neutral design: light grey pages, white surfaces, one muted indigo for actions. Community uploads and YouTube videos live side by side.
 
----
+Only two runtime dependencies (`react`, `react-dom`). Routing, data loading and the API client are small files in `src/lib`. Every page except Home is code-split and loads on demand.
 
-## 🌟 Features
+## Pages
 
-### Frontend Features
-- **🔒 User Authentication**: Register, log in, and manage user profiles.
-- **📹 Video Browsing**: Explore a wide range of videos categorized by genres.
-- **🔍 Search Functionality**: Search for specific videos using keywords.
-- **🎬 Video Playback**: Watch videos with a responsive and modern video player.
-- **💬 Comments Section**: Leave comments and interact with other viewers.
-- **📱 Responsive Design**: Fully optimized for both desktop and mobile devices.
+| Path | What it is |
+|---|---|
+| `/` | Home: continue watching, latest uploads, random YouTube picks with Shuffle |
+| `/videos` | All community uploads, sortable |
+| `/discover` | Random popular YouTube videos, filter by category |
+| `/search?q=` | Results on videowall or on YouTube (tabs) |
+| `/watch/:id` | Community video: like, save, share, follow, comments |
+| `/yt/:id` | YouTube video in the official embedded player |
+| `/channel/:username` | Videos, posts, collections, followers, following |
+| `/library` | Watched, liked, collections, following |
+| `/collection/:id` | One collection |
+| `/studio` | Stats, show/hide, edit and delete your videos |
+| `/upload`, `/settings`, `/login`, `/register` | |
 
-### Backend Features
-- **User Registration**: Create an account with full name, email, username, and password. Avatar and cover images can also be uploaded.
-- **User Login**: Log in using username or email and password. Access and refresh tokens are generated upon successful login.
-- **User Logout**: Log out to clear refresh and access token cookies.
-- **Token Refresh**: Refresh access tokens using a valid refresh token.
-- **Change Password**: Update the current password after verifying the old password.
-- **Update Account Details**: Modify full name and email address.
-- **Update Avatar and Cover Image**: Upload or update avatar and cover images.
-- **Get User Channel Profile**: View channel profile, including subscriber counts and subscription status.
-- **Watch History**: Retrieve watch history, including details about watched videos.
+## YouTube videos
 
--**Explore Backend repo**: https://github.com/mayank-kumar03/My-Youtube
+The YouTube API key lives on the **backend** (`YOUTUBE_API_KEY`), never in this frontend, because anything in a frontend bundle can be read by visitors. The frontend calls `/api/v1/youtube/*` on your backend, which caches results to save quota. If the key isn't set, YouTube sections show a short notice and the rest of the site works normally.
 
----
+## Run locally
 
-## 🚀 Technologies Used
+```bash
+npm install
+cp .env.example .env      # points to http://localhost:8000/api/v1
+npm run dev               # http://localhost:5173
+```
 
-### Frontend
-| **Technology**       | **Description**                                                                 |
-|-----------------------|---------------------------------------------------------------------------------|
-| ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black) | A JavaScript library for building user interfaces.                  |
-| ![Vite](https://img.shields.io/badge/Vite-64B64D?style=flat&logo=vite&logoColor=white)   | A fast build tool and development server for modern web projects.   |
-| ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat&logo=axios&logoColor=white) | For making API requests.                                            |
-| ![React Router](https://img.shields.io/badge/React_Router-CA4245?style=flat&logo=react-router&logoColor=white) | For handling navigation within the application.                     |
-| ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white) | For styling the application with utility-first CSS.                 |
+Start the backend first (`npm run dev` in the backend folder). The backend already allows `http://localhost:5173` in CORS.
 
-### Backend
-| **Technology**       | **Description**                                                                 |
-|-----------------------|---------------------------------------------------------------------------------|
-| ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=node.js&logoColor=white) | JavaScript runtime for building the backend.                       |
-| ![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express&logoColor=white) | Web framework for building RESTful APIs.                           |
-| ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white) | NoSQL database for storing user and video data.                    |
-| ![Mongoose](https://img.shields.io/badge/Mongoose-880000?style=flat&logoColor=white) | ODM for MongoDB to manage data models.                             |
-| ![Cloudinary](https://img.shields.io/badge/Cloudinary-3448C5?style=flat&logo=cloudinary&logoColor=white) | Cloud service for image and video uploads.                         |
-| ![JWT](https://img.shields.io/badge/JWT-000000?style=flat&logo=json-web-tokens&logoColor=white) | For secure user authentication.                                    |
-| ![Multer](https://img.shields.io/badge/Multer-FF5733?style=flat&logoColor=white) | Middleware for handling file uploads.                              |
+The footer shows **Server online** when the frontend can reach the backend and MongoDB is connected.
 
----
+## Deploy on Netlify
 
+1. Push this folder to its own GitHub repo.
+2. Netlify → Add new site → Import from GitHub → pick the repo.
+   Build command `npm run build`, publish directory `dist` (already set in `netlify.toml`).
+3. Site settings → Environment variables → add
+   `VITE_API_URL = https://<your-backend>.onrender.com/api/v1`
+4. Deploy. Every push redeploys.
+5. **Allow the site in the backend:** if the Netlify URL is not `https://mk-video-wall.netlify.app`, add it to `CORS_ORIGIN` on Render (comma separated), then redeploy the backend.
 
+## How it talks to the backend
 
+- All calls live in `src/lib/api.js`.
+- After login, the access and refresh tokens are kept in `localStorage` and sent as `Authorization: Bearer …`. Cookies are sent too (`credentials: "include"`). The bearer header keeps login working in browsers that block cross-site cookies (Safari, Chrome incognito).
+- When a call returns 401, the client calls `/users/refresh-token` once and retries.
+- Video uploads use `XMLHttpRequest` so the upload page can show progress.
 
+## Where each endpoint is used
+
+| Endpoint | Screen |
+|---|---|
+| `GET /healthcheck` | Footer server status |
+| `POST /users/register` | Join page (avatar + optional cover) |
+| `POST /users/login`, `POST /users/logout`, `POST /users/refresh-token` | Sign in, account menu, automatic |
+| `GET /users/current-user` | On every page load |
+| `PATCH /users/update_account`, `/avatar`, `/cover-image`, `POST /users/change-password` | Settings |
+| `GET /users/c/:username` | Channel page |
+| `GET/DELETE /users/history`, `DELETE /users/history/:videoId` | Library → Watched |
+| `GET /videos` (search, sort, paging, userId) | The wall, search, channel videos, "More on the wall" |
+| `POST /videos` | Upload |
+| `GET /videos/:id` | Watch page |
+| `PATCH /videos/:id`, `DELETE /videos/:id`, `PATCH /videos/toggle/publish/:id` | Studio |
+| `GET/POST /comments/:videoId`, `PATCH/DELETE /comments/c/:id` | Watch page comments |
+| `POST /likes/toggle/v|c|t/:id` | Like buttons on videos, comments, posts |
+| `GET /likes/videos` | Library → Liked |
+| `POST/GET/PATCH/DELETE /tweets…` | Channel → Posts |
+| `POST /subscriptions/c/:id` | Follow buttons |
+| `GET /subscriptions/c/:id`, `GET /subscriptions/u/:id` | Channel → Followers / Following, Library → Following |
+| `POST/GET/PATCH/DELETE /playlist…`, add/remove video | Save button, Library → Collections, collection page |
+| `GET /dashboard/stats`, `GET /dashboard/videos` | Studio |
+| `GET /youtube/random`, `/youtube/categories` | Home "Discover on YouTube", Discover page, watch page sidebars |
+| `GET /youtube/search` | Search → On YouTube |
+| `GET /youtube/videos/:id` | YouTube watch page |
+
+## Words used in the interface
+
+| Backend | Interface |
+|---|---|
+| subscribe | Follow |
+| tweet | Post |
+| playlist | Collection |
+| dashboard | Studio |
+| watch history | Watched |
+| published | Public / Hidden |
+
+## Structure
+
+```
+src/
+  main.jsx, App.jsx        routes
+  styles.css               all styling and design tokens
+  lib/                     api client, auth, router, toasts, formatting
+  components/              header + mobile tab bar, footer, video cards, icons, comments, posts, modals, file picker
+  pages/                   Home, Browse, Discover, Search, Watch, YouTubeWatch, Channel, Library, Collection, Studio, Upload, Settings, Auth
+```
