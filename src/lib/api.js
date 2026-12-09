@@ -1,5 +1,5 @@
 // Every backend endpoint lives here. Pages only call `api.*`.
-const BASE = (import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1").replace(/\/+$/, "");
+const BASE = (import.meta.env.VITE_API_URL || "https://videos-wall.onrender.com").replace(/\/+$/, "");
 
 const ACCESS = "vw_access";
 const REFRESH = "vw_refresh";
